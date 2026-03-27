@@ -1,14 +1,15 @@
 ---
-school: School 1
-summary: Degree or Certificate Program
-startDate: 2020-01-01
-endDate: 2020-12-31
+school: MIT World Peace University
+summary: Bachelor of Technology in Computer Science (AI & Data Science)
+startDate: 2022-01-01
 tags:
   [
-    "Skill 1",
-    "Skill 2",
-    "Skill 3",
+    "Computer Science",
+    "Artificial Intelligence",
+    "Data Science",
+    "Machine Learning",
+    "Python",
   ]
 ---
 
-Description of the program and what was learned.
+Pursuing a B.Tech in Computer Science with a specialization in Artificial Intelligence and Data Science at MIT World Peace University, Pune. Coursework includes machine learning, data structures, algorithms, database management, and AI fundamentals. Actively involved in building AI-powered projects and participating in research initiatives.
