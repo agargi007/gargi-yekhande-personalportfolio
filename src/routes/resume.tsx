@@ -21,10 +21,10 @@ function App() {
       <div className="max-w-4xl mx-auto space-y-12">
         <div className="text-center space-y-4">
           <h1 className="text-5xl font-bold">
-            My Resume
+            Gargi Yekhande
           </h1>
           <p className="text-lg">
-            Professional Experience & Education
+            R&D Intern · AI & Data Science · MIT World Peace University
           </p>
           <Separator className="mt-8" />
         </div>
@@ -39,12 +39,11 @@ function App() {
           <CardContent>
             <div className="flex items-center gap-8">
               <p className="flex-1 leading-relaxed">
-                I am a passionate and driven professional seeking
-                opportunities that will leverage my extensive experience
-                in frontend development while providing continuous growth
-                and learning opportunities. My goal is to contribute to
-                innovative projects that challenge me to expand my skill
-                set and make meaningful impacts through technology.
+                I am a Computer Science student at MIT World Peace University
+                specializing in AI and Data Science. Currently interning as an
+                R&D researcher at the MIT-WPU Institute of Artificial Intelligence.
+                I love building intelligent apps using Python, ML, and the Gemini
+                API — and I am always looking for the next big problem to solve.
               </p>
               <img
                 src="/headshot-on-white.jpg"
@@ -121,14 +120,28 @@ function App() {
             {allEducations.map((education) => (
               <Card key={education.school}>
                 <CardHeader>
-                  <CardTitle className="text-xl">
-                    {education.school}
-                  </CardTitle>
+                  <div className="flex justify-between items-start">
+                    <div className="space-y-2">
+                      <CardTitle className="text-xl">
+                        {education.school}
+                      </CardTitle>
+                      <p className="font-medium">
+                        {education.summary}
+                      </p>
+                    </div>
+                    <Badge variant="secondary" className="text-sm">
+                      {education.startDate} - {education.endDate || 'Present'}
+                    </Badge>
+                  </div>
                 </CardHeader>
                 <CardContent>
-                  <p className="leading-relaxed">
-                    {education.summary}
-                  </p>
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    {education.tags.map((tag) => (
+                      <Badge key={tag} variant="outline">
+                        {tag}
+                      </Badge>
+                    ))}
+                  </div>
                   {education.content && (
                     <div
                       className="mt-6 prose prose-sm max-w-none"
@@ -141,6 +154,29 @@ function App() {
               </Card>
             ))}
           </div>
+        </section>
+
+        {/* Skills */}
+        <section className="space-y-6">
+          <h2 className="text-3xl font-semibold">
+            Skills
+          </h2>
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex flex-wrap gap-2">
+                {[
+                  'Python', 'Machine Learning', 'Data Science', 'Gemini API',
+                  'Flask', 'Next.js', 'JavaScript', 'Tailwind CSS', 'GitHub',
+                  'MySQL', 'C++', 'Java', 'OpenAI Gym', 'IoT', 'HTML/CSS',
+                  'Netlify',
+                ].map((skill) => (
+                  <Badge key={skill} variant="outline" className="text-sm py-1 px-3">
+                    {skill}
+                  </Badge>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         </section>
       </div>
     </div>

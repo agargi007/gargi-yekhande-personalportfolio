@@ -1,17 +1,17 @@
 ---
-jobTitle: Job Title 1
-company: Company 1
-location: Remote
-startDate: 2021-01-01
-endDate: 2021-12-31
-summary: Summary of responsibilities and achievements for this role.
-description:
+jobTitle: Research & Development Intern
+company: MIT-WPU Institute of Artificial Intelligence
+location: Pune, On-site
+startDate: 2025-06-01
+summary: Contributing to AI research and development projects at MIT-WPU's Institute of Artificial Intelligence, working on machine learning models and creative problem-solving approaches.
 tags:
   [
-    "Skill 1",
-    "Skill 2",
-    "Skill 3",
+    "Machine Learning",
+    "Research",
+    "Creative Problem Solving",
+    "Python",
+    "Data Science",
   ]
 ---
 
-Description of work done in this role.
+Working as an R&D Intern at MIT-WPU Institute of Artificial Intelligence, contributing to research projects involving machine learning and AI-powered solutions. Responsibilities include developing and evaluating ML models, conducting experiments, and collaborating with the research team on innovative AI applications.
