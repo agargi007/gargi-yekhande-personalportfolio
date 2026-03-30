@@ -1,88 +1,114 @@
 'use client'
+
 import { createFileRoute } from '@tanstack/react-router'
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 export const Route = createFileRoute('/')({
-  component: Portfolio,
+  component: PortfolioPage,
 })
 
-// ─── Typewriter Hook ────────────────────────────────────────────────────────
-const PHRASES = [
-  'R&D Intern @ MIT-WPU Institute of AI',
-  'Machine Learning Enthusiast',
-  'Building AI-powered solutions',
+const TYPEWRITER_PHRASES = [
+  'AI Intern @ MIT-WPU Institute of AI',
+  'Deep Learning & ML Enthusiast',
+  'Hackathon Builder & Researcher',
+  'Building AI for Social Good',
   'CS Student · Pune, India',
 ]
 
+const NAV_LINKS = ['about', 'projects', 'skills', 'experience', 'achievements', 'contact']
+
+const PROJECTS = [
+  ['🌫️', 'PocketAQI', 'Real-time AQI monitoring system with automated AI report generation using LLaMA 3 and Groq', ['Python', 'LLaMA 3', 'Groq', 'Data Visualization'], true],
+  ['⚖️', 'SAHELI AI', 'Legal aid platform for rural women in India with multilingual support and nearby lawyer discovery', ['Python', 'NLP', 'Flask', 'Multilingual AI'], true],
+  ['🌊', 'Underwater Trash Detection', 'Real-time debris detection & tracking with geoscaled heatmaps for environmental cleanup', ['Python', 'YOLOv8', 'DeepSORT'], false],
+  ['🔐', 'IoT-Bot Attack Detection', 'ML models on a 3.6M-record IoT dataset using SMOTE and feature selection', ['Machine Learning', 'Python'], false],
+  ['😊', 'BhavanaAI', 'Emotion analysis via face, audio and text with a mood-based recommendation engine', ['Python', 'Flask', 'HTML/CSS'], false],
+  ['💰', 'Dhansutra', 'AI-powered personal finance tracker with real-time visualization and smart budget guidance', ['Python', 'AI Integration'], false],
+  ['🍳', 'Culinary Bot — Fridge to Table', 'AI recipe generation from available fridge ingredients', ['Next.js', 'Tailwind CSS'], false],
+  ['🏃', 'AI Personalized Workout Generator', 'Custom fitness plans generated through Gemini API', ['HTML5', 'Gemini API'], false],
+  ['💊', 'AI Disease Risk Predictor', 'ML-based health risk prediction and insight utility', ['Python', 'Gemini API'], false],
+  ['😄', 'Monthly Mood Tracker', 'Emotional wellness tracking dashboard with monthly trends', ['JavaScript', 'HTML5', 'Netlify'], false],
+  ['⚖️', 'AI BMI Calculator + Gemini', 'Smart BMI analysis with AI-generated guidance', ['Flask', 'Gemini API'], false],
+  ['🎮', 'Rock Paper Scissors', 'Fun interactive browser game', ['Flask', 'HTML/CSS/JS'], false],
+] as const
+
 function useTypewriter() {
-  const [display, setDisplay] = useState('')
-  const [phraseIdx, setPhraseIdx] = useState(0)
-  const [typing, setTyping] = useState(true)
-  const [charIdx, setCharIdx] = useState(0)
+  const [text, setText] = useState('')
+  const [phraseIndex, setPhraseIndex] = useState(0)
+  const [charIndex, setCharIndex] = useState(0)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
-    const phrase = PHRASES[phraseIdx]
+    const phrase = TYPEWRITER_PHRASES[phraseIndex]
     let timeout: ReturnType<typeof setTimeout>
-    if (typing) {
-      if (charIdx < phrase.length) {
-        timeout = setTimeout(() => setCharIdx((c) => c + 1), 55)
-      } else {
-        timeout = setTimeout(() => setTyping(false), 1800)
-      }
+
+    if (!deleting && charIndex < phrase.length) {
+      timeout = setTimeout(() => setCharIndex((prev) => prev + 1), 55)
+    } else if (!deleting && charIndex === phrase.length) {
+      timeout = setTimeout(() => setDeleting(true), 1800)
+    } else if (deleting && charIndex > 0) {
+      timeout = setTimeout(() => setCharIndex((prev) => prev - 1), 28)
     } else {
-      if (charIdx > 0) {
-        timeout = setTimeout(() => setCharIdx((c) => c - 1), 28)
-      } else {
-        setTyping(true)
-        setPhraseIdx((i) => (i + 1) % PHRASES.length)
-      }
+      setDeleting(false)
+      setPhraseIndex((prev) => (prev + 1) % TYPEWRITER_PHRASES.length)
     }
-    setDisplay(phrase.slice(0, charIdx))
+
+    setText(phrase.slice(0, charIndex))
     return () => clearTimeout(timeout)
-  }, [charIdx, typing, phraseIdx])
+  }, [charIndex, deleting, phraseIndex])
 
-  return display
+  return text
 }
 
-// ─── Stat Counter Hook ───────────────────────────────────────────────────────
-function useCountUp(target: number, triggered: boolean, duration = 1200) {
-  const [count, setCount] = useState(0)
-  useEffect(() => {
-    if (!triggered) return
-    let start = 0
-    const step = Math.ceil(target / (duration / 16))
-    const timer = setInterval(() => {
-      start += step
-      if (start >= target) { setCount(target); clearInterval(timer) }
-      else setCount(start)
-    }, 16)
-    return () => clearInterval(timer)
-  }, [triggered, target, duration])
-  return count
-}
+function useReveal<T extends HTMLElement>(threshold = 0.15) {
+  const ref = useRef<T>(null)
+  const [visible, setVisible] = useState(false)
 
-// ─── Intersection Observer Hook ─────────────────────────────────────────────
-function useInView(threshold = 0.2) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [inView, setInView] = useState(false)
   useEffect(() => {
-    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) setInView(true) }, { threshold })
-    if (ref.current) obs.observe(ref.current)
-    return () => obs.disconnect()
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true)
+          observer.disconnect()
+        }
+      },
+      { threshold },
+    )
+
+    if (ref.current) observer.observe(ref.current)
+    return () => observer.disconnect()
   }, [threshold])
-  return { ref, inView }
+
+  return { ref, visible }
 }
 
-// ─── Scroll Reveal Component ─────────────────────────────────────────────────
-function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
-  const { ref, inView } = useInView(0.1)
+function useCountUp(target: number, start: boolean) {
+  const [value, setValue] = useState(0)
+  useEffect(() => {
+    if (!start) return
+    let frame = 0
+    const totalFrames = 48
+    const loop = () => {
+      frame += 1
+      const progress = Math.min(frame / totalFrames, 1)
+      setValue(Math.round(target * progress))
+      if (progress < 1) requestAnimationFrame(loop)
+    }
+    requestAnimationFrame(loop)
+  }, [start, target])
+  return value
+}
+
+function Reveal({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
+  const { ref, visible } = useReveal<HTMLDivElement>(0.1)
   return (
     <div
       ref={ref}
       style={{
-        opacity: inView ? 1 : 0,
-        transform: inView ? 'translateY(0)' : 'translateY(32px)',
-        transition: `opacity 0.7s ease ${delay}ms, transform 0.7s ease ${delay}ms`,
+        opacity: visible ? 1 : 0,
+        transform: visible ? 'translateY(0)' : 'translateY(20px)',
+        transition: `opacity 700ms ease ${delay}ms, transform 700ms ease ${delay}ms`,
+        willChange: 'transform, opacity',
       }}
     >
       {children}
@@ -90,551 +116,360 @@ function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: nu
   )
 }
 
-// ─── Glass Card ──────────────────────────────────────────────────────────────
-function GlassCard({ children, className = '', hover = false, style = {} }: {
-  children: React.ReactNode; className?: string; hover?: boolean; style?: React.CSSProperties
-}) {
-  const [hovered, setHovered] = useState(false)
+function GlassCard({ children, className = '', style = {} }: { children: ReactNode; className?: string; style?: CSSProperties }) {
   return (
-    <div
-      className={className}
-      onMouseEnter={() => hover && setHovered(true)}
-      onMouseLeave={() => hover && setHovered(false)}
-      style={{
-        background: 'rgba(255,255,255,0.06)',
-        backdropFilter: 'blur(24px)',
-        WebkitBackdropFilter: 'blur(24px)',
-        border: `1px solid ${hovered ? 'rgba(167,139,250,0.5)' : 'rgba(255,255,255,0.12)'}`,
-        borderRadius: '20px',
-        transform: hovered ? 'translateY(-6px)' : 'translateY(0)',
-        transition: 'transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease',
-        boxShadow: hovered ? '0 20px 60px rgba(124,58,237,0.25)' : '0 4px 24px rgba(0,0,0,0.3)',
-        ...style,
-      }}
-    >
+    <div className={className} style={{ ...glassStyle, ...style }}>
       {children}
     </div>
   )
 }
 
-// ─── Projects Data ────────────────────────────────────────────────────────────
-const PROJECTS = [
-  { emoji: '🍳', title: 'Culinary Bot', desc: 'AI recipe generator from fridge items', tags: ['Next.js', 'Tailwind'] },
-  { emoji: '💪', title: 'AI Workout Generator', desc: 'Personalized plans via Gemini API', tags: ['HTML5', 'Gemini'] },
-  { emoji: '🏥', title: 'Disease Risk Predictor', desc: 'ML-based health risk tool', tags: ['Python', 'Gemini'] },
-  { emoji: '😊', title: 'Monthly Mood Tracker', desc: 'Emotion wellness dashboard', tags: ['JS', 'HTML5', 'Netlify'] },
-  { emoji: '⚖️', title: 'BMI Calculator + Gemini', desc: 'Smart health analysis', tags: ['Flask', 'Gemini API'] },
-  { emoji: '✊', title: 'Rock Paper Scissors', desc: 'Interactive browser game', tags: ['Flask', 'CSS', 'JS'] },
-]
+function PortfolioPage() {
+  const typedText = useTypewriter()
+  const [cursor, setCursor] = useState({ x: -500, y: -500 })
+  const [progress, setProgress] = useState(0)
+  const [navSolid, setNavSolid] = useState(false)
+  const [mobileMenu, setMobileMenu] = useState(false)
+  const { ref: statRef, visible: statVisible } = useReveal<HTMLDivElement>()
 
-const ROW1_SKILLS = ['Python', 'Machine Learning', 'Data Science', 'Gemini API', 'Flask', 'Next.js', 'JavaScript', 'Tailwind CSS', 'GitHub', 'MySQL', 'C++', 'Java', 'OpenAI Gym', 'IoT']
-const ROW2_SKILLS = ['Next.js', 'Tailwind CSS', 'Java', 'C++', 'MySQL', 'GitHub', 'Gemini API', 'Netlify', 'OpenAI Gym', 'HTML/CSS', 'Flask', 'Data Science', 'Python', 'ML']
+  const projectsBuilt = useCountUp(12, statVisible)
+  const eventsCount = useCountUp(3, statVisible)
+  const languagesCount = useCountUp(5, statVisible)
 
-const SKILL_ICONS: Record<string, string> = {
-  'Python': '🐍', 'Machine Learning': '🤖', 'Data Science': '📊', 'Gemini API': '✨',
-  'Flask': '🌶️', 'Next.js': '▲', 'JavaScript': '🟨', 'Tailwind CSS': '🎨',
-  'GitHub': '🐙', 'MySQL': '🗄️', 'C++': '⚡', 'Java': '☕', 'OpenAI Gym': '🏋️',
-  'IoT': '📡', 'HTML/CSS': '🌐', 'Netlify': '🚀', 'ML': '🤖',
-}
-
-// ─── Contact Form ─────────────────────────────────────────────────────────────
-function ContactForm() {
-  const [form, setForm] = useState({ name: '', email: '', message: '' })
-  const [sent, setSent] = useState(false)
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    setSent(true)
-  }
-
-  if (sent) {
-    return (
-      <GlassCard style={{ padding: '2rem', textAlign: 'center' }}>
-        <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>✨</div>
-        <p style={{ color: '#a78bfa', fontWeight: 600, fontSize: '1.2rem' }}>Message sent! Talk soon 🚀</p>
-      </GlassCard>
-    )
-  }
-
-  return (
-    <GlassCard style={{ padding: '2rem' }}>
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        <input
-          required placeholder="Your Name"
-          value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-          style={inputStyle}
-        />
-        <input
-          required type="email" placeholder="Your Email"
-          value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-          style={inputStyle}
-        />
-        <textarea
-          required rows={4} placeholder="Your Message"
-          value={form.message} onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
-          style={{ ...inputStyle, resize: 'vertical', fontFamily: 'inherit' }}
-        />
-        <button type="submit" style={gradBtnStyle}>
-          Send Message ✦
-        </button>
-      </form>
-    </GlassCard>
-  )
-}
-
-const inputStyle: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.06)',
-  border: '1px solid rgba(255,255,255,0.15)',
-  borderRadius: '12px',
-  padding: '0.85rem 1rem',
-  color: 'white',
-  fontSize: '0.95rem',
-  outline: 'none',
-  fontFamily: 'inherit',
-  width: '100%',
-  boxSizing: 'border-box',
-}
-
-const gradBtnStyle: React.CSSProperties = {
-  background: 'linear-gradient(135deg, #7c3aed, #06b6d4)',
-  border: 'none',
-  borderRadius: '12px',
-  padding: '0.9rem 2rem',
-  color: 'white',
-  fontWeight: 700,
-  fontSize: '1rem',
-  cursor: 'pointer',
-  fontFamily: 'inherit',
-  boxShadow: '0 0 30px rgba(124,58,237,0.4)',
-  animation: 'pulse-glow 2s ease-in-out infinite',
-}
-
-// ─── Main Portfolio ───────────────────────────────────────────────────────────
-function Portfolio() {
-  const typewriter = useTypewriter()
-  const [navScrolled, setNavScrolled] = useState(false)
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [cursor, setCursor] = useState({ x: -200, y: -200 })
-  const { ref: aboutRef, inView: aboutInView } = useInView()
-  const { ref: statsRef, inView: statsInView } = useInView()
-  const projectsRef = useRef<HTMLDivElement>(null)
-  const [isPaused, setIsPaused] = useState(false)
-
-  const count1 = useCountUp(7, statsInView)
-  const count2 = useCountUp(1, statsInView)
-  const count3 = useCountUp(5, statsInView)
-
-  // Cursor glow
   useEffect(() => {
-    const move = (e: MouseEvent) => setCursor({ x: e.clientX, y: e.clientY })
-    window.addEventListener('mousemove', move)
-    return () => window.removeEventListener('mousemove', move)
-  }, [])
-
-  // Navbar scroll
-  useEffect(() => {
-    const onScroll = () => setNavScrolled(window.scrollY > 50)
+    const onMouse = (event: MouseEvent) => setCursor({ x: event.clientX, y: event.clientY })
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      setProgress(max > 0 ? (window.scrollY / max) * 100 : 0)
+      setNavSolid(window.scrollY > 16)
+    }
+    window.addEventListener('mousemove', onMouse)
     window.addEventListener('scroll', onScroll)
-    return () => window.removeEventListener('scroll', onScroll)
+    onScroll()
+    return () => {
+      window.removeEventListener('mousemove', onMouse)
+      window.removeEventListener('scroll', onScroll)
+    }
   }, [])
 
-  const scrollTo = (id: string) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
-    setMobileOpen(false)
+  const jumpTo = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    setMobileMenu(false)
   }
 
+  const tickerSkills = useMemo(
+    () => [
+      'Python',
+      'Deep Learning',
+      'Machine Learning',
+      'Computer Vision',
+      'LLaMA 3',
+      'Groq',
+      'NLP',
+      'YOLOv8',
+      'Flask',
+      'Data Analysis',
+      'AI for Social Good',
+    ],
+    [],
+  )
+
   return (
-    <div style={{ fontFamily: "'Plus Jakarta Sans', sans-serif", background: '#0a0a0f', color: 'white', minHeight: '100vh', overflowX: 'hidden', position: 'relative' }}>
-
-      {/* Cursor glow */}
-      <div style={{
-        position: 'fixed', pointerEvents: 'none', zIndex: 9999,
-        left: cursor.x - 200, top: cursor.y - 200,
-        width: 400, height: 400,
-        background: 'radial-gradient(circle, rgba(124,58,237,0.15) 0%, transparent 70%)',
-        borderRadius: '50%',
-        transition: 'left 0.05s, top 0.05s',
-      }} />
-
-      {/* Background blobs */}
-      <div style={{ position: 'fixed', inset: 0, zIndex: 0, overflow: 'hidden', pointerEvents: 'none' }}>
+    <div className="portfolio-page">
+      <div className="scroll-progress" style={{ width: `${progress}%` }} />
+      <div className="cursor-glow" style={{ left: cursor.x - 150, top: cursor.y - 150 }} />
+      <div className="blob-layer" aria-hidden>
         <div className="blob blob-1" />
         <div className="blob blob-2" />
         <div className="blob blob-3" />
       </div>
 
-      {/* ── NAVBAR ── */}
-      <nav style={{
-        position: 'fixed', top: 0, left: 0, right: 0, zIndex: 100,
-        padding: '0.8rem 2rem',
-        background: navScrolled ? 'rgba(10,10,15,0.85)' : 'transparent',
-        backdropFilter: navScrolled ? 'blur(20px)' : 'none',
-        borderBottom: navScrolled ? '1px solid rgba(255,255,255,0.08)' : 'none',
-        transition: 'all 0.3s ease',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      }}>
-        <div style={{ fontWeight: 800, fontSize: '1.5rem', background: 'linear-gradient(135deg,#a78bfa,#06b6d4)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', cursor: 'pointer' }} onClick={() => scrollTo('hero')}>
+      <nav className="sticky-nav" style={navSolid ? navActiveStyle : undefined}>
+        <button className="logo-gradient" onClick={() => jumpTo('hero')}>
           GY
-        </div>
-        {/* Desktop nav */}
-        <div className="nav-desktop" style={{ display: 'flex', gap: '0.5rem' }}>
-          {['about','projects','skills','experience','contact'].map(s => (
-            <button key={s} onClick={() => scrollTo(s)} style={navPillStyle}>
-              {s.charAt(0).toUpperCase() + s.slice(1)}
+        </button>
+        <div className="desktop-nav">
+          {NAV_LINKS.map((link) => (
+            <button key={link} className="nav-link" onClick={() => jumpTo(link)}>
+              {link[0].toUpperCase() + link.slice(1)}
             </button>
           ))}
         </div>
-        {/* Hamburger */}
-        <button className="nav-hamburger" onClick={() => setMobileOpen(o => !o)} style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'none', flexDirection: 'column', gap: '5px', padding: '4px' }}>
-          {[0,1,2].map(i => <span key={i} style={{ display: 'block', width: 24, height: 2, background: 'white', borderRadius: 2, transition: 'all 0.3s' }} />)}
+        <button className="hamburger" onClick={() => setMobileMenu((prev) => !prev)} aria-label="menu">
+          ☰
         </button>
-        {/* Mobile menu */}
-        {mobileOpen && (
-          <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, background: 'rgba(10,10,15,0.95)', backdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(255,255,255,0.1)', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            {['about','projects','skills','experience','contact'].map(s => (
-              <button key={s} onClick={() => scrollTo(s)} style={{ ...navPillStyle, width: '100%', textAlign: 'center' }}>
-                {s.charAt(0).toUpperCase() + s.slice(1)}
+        {mobileMenu && (
+          <div className="mobile-menu">
+            {NAV_LINKS.map((link) => (
+              <button key={link} className="nav-link mobile" onClick={() => jumpTo(link)}>
+                {link[0].toUpperCase() + link.slice(1)}
               </button>
             ))}
           </div>
         )}
       </nav>
 
-      {/* ── HERO ── */}
-      <section id="hero" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '7rem 1.5rem 4rem', position: 'relative', zIndex: 1 }}>
-        <Reveal>
-          <span style={{ display: 'inline-block', background: 'rgba(167,139,250,0.15)', border: '1px solid rgba(167,139,250,0.3)', borderRadius: '100px', padding: '0.4rem 1.2rem', fontSize: '0.85rem', color: '#a78bfa', marginBottom: '1.5rem', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600 }}>
-            ✦ AI & Data Science
-          </span>
-        </Reveal>
-        <Reveal delay={100}>
-          <h1 className="shimmer-name" style={{ fontSize: 'clamp(2.8rem,7vw,5.5rem)', fontWeight: 800, lineHeight: 1.1, marginBottom: '1.5rem' }}>
-            Gargi Yekhande
-          </h1>
-        </Reveal>
-        <Reveal delay={200}>
-          <div style={{ fontSize: 'clamp(1rem,3vw,1.35rem)', color: 'rgba(255,255,255,0.75)', marginBottom: '1.5rem', minHeight: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem' }}>
-            <span>{typewriter}</span>
-            <span style={{ animation: 'blink 1s step-end infinite', color: '#a78bfa' }}>|</span>
-          </div>
-        </Reveal>
-        <Reveal delay={300}>
-          <p style={{ maxWidth: 540, color: 'rgba(255,255,255,0.6)', fontSize: '1.05rem', lineHeight: 1.75, marginBottom: '2.5rem' }}>
-            CS student at MIT-WPU, R&D Intern at MIT-WPU Institute of AI, passionate about ML, data, and building things that matter.
-          </p>
-        </Reveal>
-        <Reveal delay={400}>
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', justifyContent: 'center', marginBottom: '3.5rem' }}>
-            <button onClick={() => scrollTo('projects')} style={gradBtnStyle}>
-              View My Work ✦
-            </button>
-            <button onClick={() => scrollTo('contact')} style={glassOutlineBtn}>
-              Say Hello →
-            </button>
-          </div>
-        </Reveal>
-        {/* Skills ticker */}
-        <div style={{ width: '100%', overflow: 'hidden', position: 'relative' }}>
-          <div style={{ display: 'flex', animation: 'marquee-left 30s linear infinite', width: 'max-content', gap: '1.5rem', padding: '0.5rem 0' }}>
-            {[...ROW1_SKILLS, ...ROW1_SKILLS].map((s, i) => (
-              <span key={i} style={skillChipStyle}>{SKILL_ICONS[s] || '•'} {s}</span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── ABOUT ── */}
-      <section id="about" ref={aboutRef} style={sectionStyle}>
-        <div style={containerStyle}>
+      <main>
+        <section id="hero" className="section hero">
           <Reveal>
-            <SectionLabel>About Me</SectionLabel>
-            <SectionTitle>The Person Behind the Code</SectionTitle>
-          </Reveal>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: '3rem', alignItems: 'center', marginTop: '3rem' }}>
-            {/* Avatar */}
-            <Reveal>
-              <div style={{ display: 'flex', justifyContent: 'center' }}>
-                <div style={{ position: 'relative', width: 200, height: 200 }}>
-                  <div style={{ position: 'absolute', inset: -4, borderRadius: '50%', background: 'linear-gradient(135deg,#7c3aed,#06b6d4,#ec4899)', animation: 'spin 4s linear infinite' }} />
-                  <div style={{ position: 'absolute', inset: 2, borderRadius: '50%', background: '#0a0a0f', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <span style={{ fontSize: '3.5rem', fontWeight: 800, background: 'linear-gradient(135deg,#a78bfa,#06b6d4)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>GY</span>
-                  </div>
-                </div>
-              </div>
-            </Reveal>
-            {/* Bio */}
-            <Reveal delay={200}>
-              <p style={{ color: 'rgba(255,255,255,0.72)', lineHeight: 1.85, fontSize: '1.02rem', marginBottom: '2rem' }}>
-                I am a Computer Science student at MIT World Peace University specializing in AI and Data Science. Currently interning as an R&D researcher at the MIT-WPU Institute of Artificial Intelligence. I love building intelligent apps using Python, ML, and the Gemini API — and I am always looking for the next big problem to solve.
-              </p>
-              {/* Stat cards */}
-              <div ref={statsRef} style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '1rem' }}>
-                {[
-                  { num: count1 + '+', label: 'Projects', color: '#a78bfa' },
-                  { num: 'R&D', label: 'Intern', color: '#06b6d4' },
-                  { num: 'AI', label: 'Specialist', color: '#ec4899' },
-                ].map(({ num, label, color }, i) => (
-                  <GlassCard key={i} hover style={{ padding: '1.2rem', textAlign: 'center' }}>
-                    <div style={{ fontSize: '1.8rem', fontWeight: 800, color }}>{num}</div>
-                    <div style={{ fontSize: '0.78rem', color: 'rgba(255,255,255,0.5)', marginTop: 4 }}>{label}</div>
-                  </GlassCard>
-                ))}
-              </div>
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
-      {/* ── PROJECTS ── */}
-      <section id="projects" style={sectionStyle}>
-        <div style={containerStyle}>
-          <Reveal>
-            <SectionLabel>Projects</SectionLabel>
-            <SectionTitle>Things I've Built</SectionTitle>
-          </Reveal>
-        </div>
-        <div style={{ marginTop: '2.5rem', overflow: 'hidden', position: 'relative' }}
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-        >
-          <div style={{
-            display: 'flex',
-            gap: '1.5rem',
-            padding: '1rem 2rem',
-            width: 'max-content',
-            animation: `marquee-left ${isPaused ? 'paused' : '35s linear infinite'}`,
-            animationPlayState: isPaused ? 'paused' : 'running',
-          }}>
-            {[...PROJECTS, ...PROJECTS].map((p, i) => (
-              <a key={i} href="https://github.com/agargi007" target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
-                <GlassCard hover style={{ width: 280, padding: '1.5rem', animation: `float ${2 + (i % 3) * 0.7}s ease-in-out infinite`, flexShrink: 0 }}>
-                  <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}>{p.emoji}</div>
-                  <h3 style={{ fontWeight: 700, fontSize: '1.05rem', color: 'white', marginBottom: '0.5rem' }}>{p.title}</h3>
-                  <p style={{ color: 'rgba(255,255,255,0.55)', fontSize: '0.88rem', lineHeight: 1.6, marginBottom: '1rem' }}>{p.desc}</p>
-                  <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                    {p.tags.map(t => (
-                      <span key={t} style={tagStyle}>{t}</span>
-                    ))}
-                  </div>
-                </GlassCard>
-              </a>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── SKILLS ── */}
-      <section id="skills" style={sectionStyle}>
-        <div style={containerStyle}>
-          <Reveal>
-            <SectionLabel>Skills</SectionLabel>
-            <SectionTitle>My Tech Arsenal</SectionTitle>
-          </Reveal>
-        </div>
-        <div style={{ marginTop: '2.5rem', display: 'flex', flexDirection: 'column', gap: '1rem', overflow: 'hidden' }}>
-          {/* Row 1 — left */}
-          <div style={{ display: 'flex', animation: 'marquee-left 25s linear infinite', width: 'max-content', gap: '1rem' }}>
-            {[...ROW1_SKILLS, ...ROW1_SKILLS].map((s, i) => (
-              <SkillBadge key={i} skill={s} />
-            ))}
-          </div>
-          {/* Row 2 — right */}
-          <div style={{ display: 'flex', animation: 'marquee-right 28s linear infinite', width: 'max-content', gap: '1rem' }}>
-            {[...ROW2_SKILLS, ...ROW2_SKILLS].map((s, i) => (
-              <SkillBadge key={i} skill={s} color="#06b6d4" />
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── EXPERIENCE ── */}
-      <section id="experience" style={sectionStyle}>
-        <div style={containerStyle}>
-          <Reveal>
-            <SectionLabel>Experience</SectionLabel>
-            <SectionTitle>My Journey</SectionTitle>
-          </Reveal>
-          <div style={{ marginTop: '3rem', position: 'relative', paddingLeft: '2.5rem' }}>
-            {/* Animated vertical line */}
-            <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 2, background: 'linear-gradient(to bottom, #7c3aed, #06b6d4)', borderRadius: 2, animation: 'draw-line 2s ease forwards' }} />
-            <div style={{ position: 'absolute', left: -7, top: 0, width: 16, height: 16, borderRadius: '50%', background: 'linear-gradient(135deg,#a78bfa,#06b6d4)', boxShadow: '0 0 20px rgba(167,139,250,0.8)', animation: 'pulse-dot 2s ease-in-out infinite' }} />
-            <Reveal delay={300}>
-              <GlassCard hover style={{ padding: '1.75rem' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '1rem' }}>
-                  <div>
-                    <h3 style={{ fontWeight: 700, fontSize: '1.15rem', color: 'white', marginBottom: '0.25rem' }}>Research & Development Intern</h3>
-                    <p style={{ color: '#a78bfa', fontWeight: 600, fontSize: '0.95rem' }}>MIT-WPU Institute of Artificial Intelligence</p>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <span style={{ background: 'rgba(167,139,250,0.15)', border: '1px solid rgba(167,139,250,0.3)', borderRadius: '100px', padding: '0.3rem 0.9rem', fontSize: '0.8rem', color: '#a78bfa', fontWeight: 600 }}>Jun 2025 – Present</span>
-                    <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.82rem', marginTop: '0.4rem' }}>📍 Pune, On-site</p>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  {['Machine Learning', 'Creative Problem Solving', 'Research'].map(t => (
-                    <span key={t} style={tagStyle}>{t}</span>
-                  ))}
-                </div>
-              </GlassCard>
-            </Reveal>
-          </div>
-        </div>
-      </section>
-
-      {/* ── CONTACT ── */}
-      <section id="contact" style={sectionStyle}>
-        <div style={containerStyle}>
-          <Reveal>
-            <SectionLabel>Contact</SectionLabel>
-            <SectionTitle>Let's Connect</SectionTitle>
-            <p style={{ color: 'rgba(255,255,255,0.55)', textAlign: 'center', marginBottom: '2.5rem', fontSize: '1.05rem' }}>
-              Open to collabs, research opportunities, and AI conversations.
+            <p className="eyebrow">AI & Data Science</p>
+            <h1 className="hero-title">
+              Hi, I&apos;m <span className="shimmer-name">Gargi Yekhande</span>
+            </h1>
+            <p className="typewriter">
+              {typedText}
+              <span className="cursor">|</span>
             </p>
+            <p className="hero-bio">
+              Computer Science student at MIT World Peace University, Pune, specializing in AI & Data Science. AI Intern at MIT-WPU Institute of Artificial Intelligence. Passionate about Deep Learning, ML pipelines, computer vision, and building AI applications — from environmental monitoring to legal aid for rural women — that solve real-world problems.
+            </p>
+            <div className="opportunity-badge">
+              <span className="pulse-dot" /> Open to Opportunities
+            </div>
+            <div className="hero-ctas">
+              <button className="cta-primary" onClick={() => jumpTo('projects')}>View My Work ✦</button>
+              <button className="cta-outline" onClick={() => jumpTo('contact')}>Say Hello →</button>
+            </div>
           </Reveal>
-          <Reveal delay={100}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: '1rem', marginBottom: '2.5rem' }}>
-              {[
-                { icon: '🎓', label: 'University Email', val: 'gargi.yekhande@mitwpu.edu.in', href: 'mailto:gargi.yekhande@mitwpu.edu.in' },
-                { icon: '✉️', label: 'Personal Email', val: 'gargi007@gmail.com', href: 'mailto:gargi007@gmail.com' },
-                { icon: '📱', label: 'WhatsApp', val: '+91 9284797366', href: 'https://wa.me/919284797366' },
-                { icon: '💼', label: 'LinkedIn', val: 'gargi-yekhande', href: 'https://linkedin.com/in/gargi-yekhande' },
-                { icon: '🐙', label: 'GitHub', val: 'agargi007', href: 'https://github.com/agargi007' },
-                { icon: '📸', label: 'Instagram', val: '@a_gargi007', href: 'https://instagram.com/a_gargi007' },
-              ].map(({ icon, label, val, href }) => (
-                <a key={label} href={href} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
-                  <GlassCard hover style={{ padding: '1.2rem', textAlign: 'center' }}>
-                    <div style={{ fontSize: '1.8rem', marginBottom: '0.5rem' }}>{icon}</div>
-                    <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: '0.75rem', marginBottom: '0.25rem', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{label}</div>
-                    <div style={{ color: 'white', fontSize: '0.85rem', fontWeight: 600, wordBreak: 'break-all' }}>{val}</div>
-                  </GlassCard>
-                </a>
+          <div className="ticker-shell">
+            <div className="ticker-track pause-on-hover">
+              {[...tickerSkills, ...tickerSkills].map((skill, i) => (
+                <span key={`${skill}-${i}`} className="pill">{skill}</span>
               ))}
             </div>
-          </Reveal>
-          <Reveal delay={200}>
-            <div style={{ maxWidth: 560, margin: '0 auto' }}>
-              <ContactForm />
-            </div>
-          </Reveal>
-        </div>
-      </section>
+          </div>
+        </section>
 
-      {/* ── FOOTER ── */}
-      <footer style={{ textAlign: 'center', padding: '2rem 1rem', borderTop: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.4)', fontSize: '0.9rem', position: 'relative', zIndex: 1 }}>
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '1.5rem', marginBottom: '1rem', fontSize: '1.4rem' }}>
-          {[
-            { icon: '💼', href: 'https://linkedin.com/in/gargi-yekhande' },
-            { icon: '🐙', href: 'https://github.com/agargi007' },
-            { icon: '📸', href: 'https://instagram.com/a_gargi007' },
-          ].map(({ icon, href }) => (
-            <a key={href} href={href} target="_blank" rel="noopener noreferrer" style={{ opacity: 0.7, transition: 'opacity 0.2s', textDecoration: 'none' }}
-              onMouseEnter={e => (e.currentTarget.style.opacity = '1')}
-              onMouseLeave={e => (e.currentTarget.style.opacity = '0.7')}>
-              {icon}
-            </a>
-          ))}
+        <section id="about" className="section">
+          <Reveal><SectionHeading title="About" subtitle="Who I Am" /></Reveal>
+          <div className="about-grid">
+            <Reveal>
+              <div className="avatar-wrap">
+                <div className="avatar-ring" />
+                <img src="/headshot-on-white.jpg" alt="Gargi Yekhande" className="avatar-img" onError={(e) => { (e.currentTarget.style.display = 'none') }} />
+                <span className="avatar-fallback shimmer-name">GY</span>
+              </div>
+            </Reveal>
+            <Reveal delay={120}>
+              <GlassCard style={{ padding: '1.5rem' }}>
+                <p className="body-copy">I&apos;m a Computer Science student at MIT World Peace University, Pune, majoring in AI & Data Science. I&apos;ve worked as an AI Intern at MIT-WPU&apos;s Institute of Artificial Intelligence, researching Artificial Neural Networks, the SHMS algorithm, and metaheuristic optimization. I love building real-world AI pipelines — from underwater trash detection using YOLOv8, to AQI monitoring with LLaMA 3, to legal aid tools for rural women in local Indian languages. I&apos;ve competed in hackathons, participated in expos, earned certifications across ML, cloud, and data tools, and beyond code I pursue Kathak classical dance, write technical blogs, volunteer actively, and have been part of event operations teams.</p>
+              </GlassCard>
+              <div className="stats-grid" ref={statRef}>
+                <GlassCard style={{ padding: '1rem' }}><h3>{projectsBuilt}+</h3><p>Projects Built</p></GlassCard>
+                <GlassCard style={{ padding: '1rem' }}><h3>{eventsCount}</h3><p>Hackathons & Expos</p></GlassCard>
+                <GlassCard style={{ padding: '1rem' }}><h3>{languagesCount}</h3><p>Languages Spoken</p></GlassCard>
+                <GlassCard style={{ padding: '1rem' }}><h3>AI</h3><p>Intern @ MIT-WPU</p></GlassCard>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        <section id="projects" className="section">
+          <Reveal><SectionHeading title="Projects" subtitle="Things I&apos;ve Built ✦" /></Reveal>
+          <div className="carousel-shell pause-on-hover">
+            <div className="carousel-track">
+              {[...PROJECTS, ...PROJECTS].map(([emoji, title, desc, tags, featured], index) => (
+                <GlassCard key={`${title}-${index}`} className={`project-card ${featured ? 'featured-project' : ''}`} style={{ animationDelay: `${index * 0.2}s` }}>
+                  <div className="project-emoji">{emoji}</div>
+                  <h3>{title}</h3>
+                  <p>{desc}</p>
+                  <div className="tag-row">{tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
+                  <a href="https://github.com/agargi007" target="_blank" rel="noreferrer">GitHub →</a>
+                </GlassCard>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="skills" className="section">
+          <Reveal><SectionHeading title="Skills" subtitle="My Toolkit 🧰" /></Reveal>
+          <SkillRows />
+        </section>
+
+        <section id="experience" className="section">
+          <Reveal><SectionHeading title="Experience" subtitle="Experience" /></Reveal>
+          <ExperienceTimeline />
+        </section>
+
+        <section id="achievements" className="section">
+          <Reveal><SectionHeading title="Achievements" subtitle="Hackathons, Expos & Certifications" /></Reveal>
+          <AchievementsSection />
+        </section>
+
+        <section id="beyond" className="section">
+          <Reveal><SectionHeading title="Beyond the Code ✨" subtitle="Beyond the Code ✨" /></Reveal>
+          <BeyondSection />
+        </section>
+
+        <section id="contact" className="section">
+          <Reveal><SectionHeading title="Contact" subtitle="Let&apos;s Connect 💬" /></Reveal>
+          <p className="contact-sub">Open to research collabs, internships, and AI conversations.</p>
+          <ContactSection />
+        </section>
+      </main>
+
+      <footer className="footer">
+        <p>Designed with 💜 by Gargi Yekhande · 2025</p>
+        <div className="footer-socials">
+          <a href="https://github.com/agargi007" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="https://linkedin.com/in/gargiyekhande" target="_blank" rel="noreferrer">LinkedIn</a>
+          <a href="https://instagram.com/a_gargi007" target="_blank" rel="noreferrer">Instagram</a>
+          <a href="mailto:gargi.yekhande@mitwpu.edu.in">Email</a>
         </div>
-        <p>Designed with ♥ by Gargi Yekhande · 2025</p>
       </footer>
     </div>
   )
 }
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
-function SectionLabel({ children }: { children: React.ReactNode }) {
+function SectionHeading({ title, subtitle }: { title: string; subtitle: string }) {
   return (
-    <div style={{ textAlign: 'center', marginBottom: '0.5rem' }}>
-      <span style={{ display: 'inline-block', background: 'rgba(167,139,250,0.15)', border: '1px solid rgba(167,139,250,0.3)', borderRadius: '100px', padding: '0.35rem 1rem', fontSize: '0.8rem', color: '#a78bfa', letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 600 }}>
-        {children}
-      </span>
+    <div className="section-heading">
+      <p>{title}</p>
+      <h2 className="shimmer-name">{subtitle}</h2>
     </div>
   )
 }
 
-function SectionTitle({ children }: { children: React.ReactNode }) {
+function SkillRows() {
+  const row1 = ['Python (Expert)', 'C (Mid)', 'C++ (Mid)', 'SQL/MySQL (Mid)', 'JavaScript (Mid)', 'HTML5 (Advanced)', 'CSS3 (Advanced)', 'Flask (Mid)', 'Django (Beginner)', 'OpenCV (Mid)', 'Pandas (Advanced)', 'NumPy (Advanced)', 'Scikit-learn (Advanced)', 'YOLOv8 (Mid)']
+  const row2 = ['Git/GitHub', 'Google Gemini API', 'Groq', 'LLaMA 3', 'Wireshark', 'Cisco Packet Tracer', 'Power BI', 'VS Code', 'Netlify', 'Next.js', 'Tailwind CSS', 'OpenAI Gym', 'DeepSORT', 'AWS']
+  const domains = ['Machine Learning', 'Deep Learning', 'Data Analysis', 'Computer Vision', 'Web Development', 'IoT Security', 'NLP', 'Multilingual AI', 'Environmental AI', 'LLM Applications', 'Metaheuristic Optimization', 'Social Impact Tech']
+  const softSkills = ['Problem Solving', 'Research Skills', 'Teamwork', 'Content Writing', 'Pitching Ideas', 'Adaptability', 'Volunteering', 'Event Operations', 'Presentation Skills', 'Creative Direction']
   return (
-    <h2 style={{ textAlign: 'center', fontSize: 'clamp(1.8rem,4vw,2.8rem)', fontWeight: 800, background: 'linear-gradient(135deg,#a78bfa,#06b6d4,#ec4899)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', marginBottom: '0.5rem' }}>
-      {children}
-    </h2>
+    <>
+      <div className="ticker-shell"><div className="ticker-track pause-on-hover">{[...row1, ...row1].map((item, i) => <span key={`r1-${i}`} className="pill">{item}</span>)}</div></div>
+      <div className="ticker-shell"><div className="ticker-track reverse pause-on-hover">{[...row2, ...row2].map((item, i) => <span key={`r2-${i}`} className="pill cyan">{item}</span>)}</div></div>
+      <div className="pill-grid">{domains.map((item) => <span key={item} className="pill">{item}</span>)}</div>
+      <div className="pill-grid soft">{softSkills.map((item) => <span key={item} className="pill muted">{item}</span>)}</div>
+    </>
   )
 }
 
-function SkillBadge({ skill, color = '#a78bfa' }: { skill: string; color?: string }) {
-  const [hov, setHov] = useState(false)
+function ExperienceTimeline() {
   return (
-    <div
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      style={{
-        display: 'flex', alignItems: 'center', gap: '0.5rem',
-        background: hov ? `rgba(167,139,250,0.15)` : 'rgba(255,255,255,0.06)',
-        border: `1px solid ${hov ? color : 'rgba(255,255,255,0.1)'}`,
-        borderRadius: '100px', padding: '0.55rem 1.2rem',
-        whiteSpace: 'nowrap', cursor: 'default',
-        transition: 'all 0.25s ease',
-        transform: hov ? 'scale(1.05)' : 'scale(1)',
-      }}>
-      <span style={{ fontSize: '1rem' }}>{SKILL_ICONS[skill] || '•'}</span>
-      <span style={{ fontSize: '0.88rem', fontWeight: 600, color: hov ? color : 'rgba(255,255,255,0.75)' }}>{skill}</span>
+    <div className="timeline">
+      <div className="timeline-line" />
+      {[{
+        title: 'Artificial Intelligence Intern', org: 'MIT-WPU Institute of Artificial Intelligence', date: 'Jun 2025 – Jul 2025 · Pune · On-site', bullets: [
+          'Gained in-depth understanding of Artificial Neural Networks (ANN) and metaheuristic optimization algorithms',
+          'Researched the SHMS algorithm and applied AI concepts to theoretical models',
+          'Collaborated with mentors to analyze ML architectures for academic research',
+        ], tags: ['Machine Learning', 'ANN', 'Metaheuristic Optimization', 'Python', 'Research'],
+      }, {
+        title: 'Integrated B.Tech — Computer Science (AI & Data Science)', org: 'MIT World Peace University', date: 'Aug 2023 – Present', bullets: ['Relevant coursework: Artificial Intelligence, Data Structures, Database Management, IoT'], tags: ['AI', 'Data Science', 'Python', 'C++', 'Web Development'],
+      }, {
+        title: 'Higher Secondary (CBSE)', org: 'Pawar Public School', date: 'Completed 2023 · Percentage: 90%', bullets: [], tags: [],
+      }].map((item) => (
+        <Reveal key={item.title}>
+          <div className="timeline-item">
+            <span className="timeline-dot" />
+            <GlassCard style={{ padding: '1.2rem' }}>
+              <h3>{item.title}</h3><p className="org">{item.org}</p><p className="date">{item.date}</p>
+              {item.bullets.length > 0 && <ul>{item.bullets.map((point) => <li key={point}>{point}</li>)}</ul>}
+              <div className="tag-row">{item.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
+            </GlassCard>
+          </div>
+        </Reveal>
+      ))}
     </div>
   )
 }
 
-// ─── Shared styles ─────────────────────────────────────────────────────────────
-const sectionStyle: React.CSSProperties = {
-  padding: '6rem 1.5rem',
-  position: 'relative',
-  zIndex: 1,
+function AchievementsSection() {
+  const hacks = [
+    ['🏆', 'Symbiosis Protech Hackathon', 'Consolation Prize Winner · Built an innovative tech solution competing against teams across colleges'],
+    ['🚀', 'Innovision Project Expo', 'Participant · Showcased original project to judges and industry professionals at MIT-WPU'],
+    ['🎯', 'X-FAIR Ideathon', 'Participant · Pitched and developed an original idea with innovation-focused presentation'],
+  ]
+  const certs = [
+    ['🤖', 'OpenCV Workshop', 'MIT WPU Robotics Club', 'Feb 2026'],
+    ['☁️', 'AWS Workshop', 'Amazon Web Services', '2025'],
+    ['📊', 'ML Crash Course (Linear & Logistic Regression)', 'Google Developers', 'Feb 2025'],
+    ['📈', 'Power BI Training', 'Simplilearn', 'Sep–Oct 2025'],
+    ['🕉️', 'Intro to Bharatiya Knowledge System (IKS)', 'Bharatiya Vidya', 'Mar 2024'],
+    ['💰', 'Intro to Personal Financial Planning', 'Indiana University via EdX', 'Mar 2024'],
+    ['🧠', 'Intro to Social-Emotional Learning (SEL)', 'UCR University Extension', 'Feb 2024'],
+  ]
+  return (
+    <>
+      <h3 className="subheading">Hackathons & Expos</h3>
+      <div className="ticker-shell"><div className="ticker-track pause-on-hover">{[...hacks, ...hacks].map(([icon, title, text], i) => (
+        <GlassCard key={`${title}-${i}`} className="trophy-card"><h4>{icon} {title}</h4><p>{text}</p></GlassCard>
+      ))}</div></div>
+      <h3 className="subheading">Certifications & Workshops</h3>
+      <div className="cert-grid">{certs.map(([icon, cert, issuer, date]) => (
+        <Reveal key={cert}><GlassCard style={{ padding: '1rem' }}><h4>{icon} {cert}</h4><p>{issuer}</p><span className="date-pill">{date}</span></GlassCard></Reveal>
+      ))}</div>
+    </>
+  )
 }
 
-const containerStyle: React.CSSProperties = {
-  maxWidth: 1100,
-  margin: '0 auto',
+function BeyondSection() {
+  const cards = [
+    ['💃', 'Kathak Classical Dance', 'Pursuing since 2015. Completed 4 stages with First Class distinction, Akhil Bharatiya Gandharva Mahavidyalaya Mandal'],
+    ['✍️', 'Content Writing', 'Authors technical blogs and creative articles. Secured A Grade in Maharashtra Government Drawing Exams'],
+    ['🤝', 'Volunteering', 'Active volunteer for the Social Leadership Development Programme (SLDP) at MIT-WPU'],
+    ['🎪', "RIDE '25 — Team Operations", "Part of the core operations team for RIDE '25. Managed Creatives, Backstage coordination, and Felicitation ceremonies"],
+  ]
+  const langs = ['🇬🇧 English · Professional', '🇮🇳 Hindi · Native', '🇮🇳 Marathi · Native', '🇹🇷 Turkish · Basic', '🇪🇸 Spanish · Broken', '🇫🇷 French · Broken']
+  return (
+    <>
+      <div className="beyond-grid">{cards.map(([icon, title, text]) => <Reveal key={title}><GlassCard style={{ padding: '1rem' }}><h4>{icon} {title}</h4><p>{text}</p></GlassCard></Reveal>)}</div>
+      <div className="pill-grid">{langs.map((item) => <span key={item} className="pill">{item}</span>)}</div>
+    </>
+  )
 }
 
-const navPillStyle: React.CSSProperties = {
+function ContactSection() {
+  const chips = [
+    ['✉️', 'gargi.yekhande@mitwpu.edu.in', 'mailto:gargi.yekhande@mitwpu.edu.in'],
+    ['✉️', 'gargiavinash1@gmail.com', 'mailto:gargiavinash1@gmail.com'],
+    ['📱', '+91 9284797366', 'https://wa.me/919284797366'],
+    ['💼', 'linkedin.com/in/gargiyekhande', 'https://linkedin.com/in/gargiyekhande'],
+    ['🐙', 'github.com/agargi007', 'https://github.com/agargi007'],
+    ['📸', '@a_gargi007', 'https://instagram.com/a_gargi007'],
+  ]
+  const [status, setStatus] = useState<'idle' | 'success' | 'error' | 'loading'>('idle')
+  const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setStatus('loading')
+    const formData = new FormData(event.currentTarget)
+    formData.append('access_key', 'YOUR_WEB3FORMS_ACCESS_KEY')
+    try {
+      const response = await fetch('https://api.web3forms.com/submit', { method: 'POST', body: formData })
+      setStatus(response.ok ? 'success' : 'error')
+      if (response.ok) event.currentTarget.reset()
+    } catch {
+      setStatus('error')
+    }
+  }
+
+  return (
+    <>
+      <div className="contact-grid">{chips.map(([icon, value, href]) => <a key={value} href={href} className="contact-chip" target="_blank" rel="noreferrer">{icon} {value}</a>)}</div>
+      <GlassCard style={{ maxWidth: 760, margin: '1.2rem auto 0', padding: '1rem' }}>
+        <form onSubmit={onSubmit} className="contact-form">
+          <input required placeholder="Name" name="name" />
+          <input required type="email" placeholder="Email" name="email" />
+          <textarea required name="message" placeholder="Message" rows={5} />
+          <button type="submit" className="cta-primary">{status === 'loading' ? 'Sending...' : 'Send'}</button>
+          {status === 'success' && <p className="success">Message sent successfully!</p>}
+          {status === 'error' && <p className="error">Unable to send. Please try again.</p>}
+        </form>
+      </GlassCard>
+    </>
+  )
+}
+
+const glassStyle: CSSProperties = {
+  backdropFilter: 'blur(24px)',
   background: 'rgba(255,255,255,0.06)',
-  border: '1px solid rgba(255,255,255,0.1)',
-  borderRadius: '100px',
-  padding: '0.45rem 1.1rem',
-  color: 'rgba(255,255,255,0.8)',
-  fontSize: '0.9rem',
-  cursor: 'pointer',
-  fontFamily: 'inherit',
-  transition: 'all 0.2s ease',
+  border: '1px solid rgba(255,255,255,0.12)',
+  borderRadius: 20,
 }
 
-const glassOutlineBtn: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.06)',
-  backdropFilter: 'blur(10px)',
-  border: '1px solid rgba(255,255,255,0.2)',
-  borderRadius: '12px',
-  padding: '0.9rem 2rem',
-  color: 'white',
-  fontWeight: 700,
-  fontSize: '1rem',
-  cursor: 'pointer',
-  fontFamily: 'inherit',
-  transition: 'all 0.2s ease',
-}
-
-const skillChipStyle: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.06)',
-  border: '1px solid rgba(255,255,255,0.1)',
-  borderRadius: '100px',
-  padding: '0.45rem 1rem',
-  fontSize: '0.85rem',
-  color: 'rgba(255,255,255,0.75)',
-  whiteSpace: 'nowrap',
-  fontWeight: 500,
-}
-
-const tagStyle: React.CSSProperties = {
-  background: 'rgba(167,139,250,0.15)',
-  border: '1px solid rgba(167,139,250,0.25)',
-  borderRadius: '6px',
-  padding: '0.2rem 0.6rem',
-  fontSize: '0.75rem',
-  color: '#a78bfa',
-  fontWeight: 600,
+const navActiveStyle: CSSProperties = {
+  backdropFilter: 'blur(20px)',
+  background: 'rgba(10,10,15,0.7)',
+  borderBottom: '1px solid rgba(255,255,255,0.08)',
 }
